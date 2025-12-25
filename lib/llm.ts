@@ -106,7 +106,27 @@ export function createLLM(cfg: LLMConfig): LLM {
           console.log("Krutrim token usage:", json.usage);
         }
 
-        const content = json?.choices?.[0]?.message?.content;
+        let content = json?.choices?.[0]?.message?.content;
+        // Remove code fences
+        content = content.replace(/```json\s*([\s\S]*?)```/gi, "$1");
+        content = content.replace(/```\s*([\s\S]*?)```/gi, "$1");
+
+        // Remove Markdown bold/headings/lists
+        content = content.replace(/^\s*\*\*.*?\*\*\s*$/gim, "");
+        content = content.replace(/^\s*[-*]\s+/gim, "");
+        content = content.replace(/^\s*#+\s+/gim, "");
+
+        // Trim everything BEFORE the first `{`
+        const firstBrace = content.indexOf("{");
+        if (firstBrace > 0) {
+          content = content.slice(firstBrace);
+        }
+
+        // Trim everything AFTER the last `}`
+        const lastBrace = content.lastIndexOf("}");
+        if (lastBrace > -1) {
+          content = content.slice(0, lastBrace + 1);
+        }
         return content ?? "{}";
       },
     };

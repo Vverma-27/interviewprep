@@ -3,13 +3,12 @@
 import React, { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
+import UploadResume from "@/components/UploadResume"; // ⭐ NEW
 import SkillsInput from "@/components/SkillsInput";
 import EditableEducationList from "@/components/EditableEducationList";
 import EditableExperienceList from "@/components/EditableExperienceList";
 import Extracurriculars from "@/components/Extracurriculars";
 import AcademicAchievements from "@/components/AcademicAchievements";
-
-/* ---------- types ---------- */
 
 type Education = {
   id: string;
@@ -42,6 +41,9 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
 
+  // ⭐ NEW: parsing state for blur animation
+  const [isParsing, setIsParsing] = useState(false);
+
   const [skills, setSkills] = useState<string[]>([]);
   const [educations, setEducations] = useState<Education[]>([]);
   const [experiences, setExperiences] = useState<Experience[]>([]);
@@ -51,8 +53,6 @@ export default function ProfilePage() {
 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-
-  /* ---------- load profile ---------- */
 
   useEffect(() => {
     async function loadProfile() {
@@ -113,6 +113,52 @@ export default function ProfilePage() {
     loadProfile();
   }, [supabase]);
 
+  /* 
+  |--------------------------------------------------------------------------
+  | ⭐ NEW: Resume Upload Parsing Logic
+  |--------------------------------------------------------------------------
+  */
+
+  function handleParsedResume(p: any) {
+    setIsParsing(true);
+
+    // overwrite existing fields (same as onboarding)
+    if (p.skills) setSkills(p.skills);
+
+    if (p.education) {
+      setEducations(
+        p.education.map((e: any, i: number) => ({
+          id: String(i + 1),
+          degree: e.degree,
+          institution: e.institution,
+          percentage: e.percentage || "",
+          year: e.year,
+        }))
+      );
+    }
+
+    if (p.experience) {
+      setExperiences(
+        p.experience.map((ex: any, i: number) => ({
+          id: String(i + 1),
+          title: ex.title,
+          company: ex.company,
+          duration: ex.years,
+          description: ex.description,
+          is_full_time: ex.is_full_time ?? true,
+        }))
+      );
+    }
+
+    if (p.bio) setBio(p.bio);
+    if (p.extracurriculars) setExtracurriculars(p.extracurriculars);
+    if (p.academic_achievements)
+      setAcademicAchievements(p.academic_achievements);
+
+    // end blur after small delay
+    setTimeout(() => setIsParsing(false), 300);
+  }
+
   /* ---------- save ---------- */
 
   async function handleSave() {
@@ -165,14 +211,50 @@ export default function ProfilePage() {
             Edit profile
           </button>
         ) : (
-          <button className="btn-cta" onClick={handleSave} disabled={saving}>
-            {saving ? "Saving…" : "Save changes"}
-          </button>
+          <div className="flex gap-3 items-center">
+            <button
+              className="btn-cta"
+              style={{
+                background: "#777",
+              }}
+              onClick={() => setEditing(false)}
+              disabled={saving}
+            >
+              Cancel
+            </button>
+            <button className="btn-cta" onClick={handleSave} disabled={saving}>
+              {saving ? "Saving…" : "Save changes"}
+            </button>
+          </div>
         )}
       </div>
+      {editing ? (
+        <>
+          <div className="flex-col flex gap-1">
+            <p className="text-xs font-bold text-muted dark:text-neutral-500">
+              Upload Resume again to update information
+            </p>
+            <UploadResume
+              onParsed={handleParsedResume}
+              beforeUpload={() => setIsParsing(true)}
+            />
+          </div>
+          <div className="flex items-center my-4 gap-4 transition-all duration-300">
+            <div className="flex-1 h-px bg-neutral-300 dark:bg-neutral-700"></div>
+            <span className="text-sm text-neutral-500">OR</span>
+            <div className="flex-1 h-px bg-neutral-300 dark:bg-neutral-700"></div>
+          </div>
+        </>
+      ) : null}
 
-      {/* content */}
-      <div className={!editing ? "opacity-90 pointer-events-none" : ""}>
+      {/* CONTENT (unchanged, only gets blurred during parsing) */}
+      <div
+        className={`
+          transition-all duration-300 
+          ${isParsing ? "blur-sm pointer-events-none opacity-50" : ""}
+          ${!editing ? "opacity-90 pointer-events-none" : ""}
+        `}
+      >
         {/* BIO FIRST */}
         <div className="p-4 bg-card dark:bg-transparent! rounded-xl">
           <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300!">
@@ -185,7 +267,7 @@ export default function ProfilePage() {
           />
         </div>
 
-        {/* EXTRACURRICULARS */}
+        {/* EXTRACurricular */}
         <div className="p-4 bg-card dark:bg-transparent! rounded-xl">
           <Extracurriculars
             value={extracurriculars}
@@ -193,7 +275,7 @@ export default function ProfilePage() {
           />
         </div>
 
-        {/* ACADEMIC ACHIEVEMENTS */}
+        {/* ACADEMIC ACH */}
         <div className="p-4 bg-card dark:bg-transparent! rounded-xl">
           <AcademicAchievements
             value={academicAchievements}

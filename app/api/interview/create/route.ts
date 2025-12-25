@@ -46,7 +46,7 @@ export async function POST(req: Request) {
 
     const llm = createLLM({
       provider: "krutrim",
-      model: "Qwen3-32B",
+      model: "DeepSeek-R1-Llama-70B",
     });
 
     const raw = await llm.generate(prompt.system, userPrompt);

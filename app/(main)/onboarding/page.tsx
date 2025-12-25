@@ -14,18 +14,21 @@ export default function OnboardingPage() {
   const supabase = createClient();
   const router = useRouter();
 
+  const [showManual, setShowManual] = useState(false);
+  const [resumeUploaded, setResumeUploaded] = useState(false);
+
+  // NEW: resume parsing state
+  const [isParsing, setIsParsing] = useState(false);
+
   useEffect(() => {
     async function checkAuth() {
-      // Get client-side session
       const { data } = await supabase.auth.getUser();
 
       if (!data.user) {
-        // No session → send to login
         router.replace("/auth/login");
         return;
       }
 
-      // OPTIONAL: check if onboarding already completed
       const { data: profile } = await supabase
         .from("profiles")
         .select("onboarding_completed")
@@ -80,7 +83,6 @@ export default function OnboardingPage() {
     checkAuth();
     loadOnboardingData();
   }, []);
-  const [parsed, setParsed] = useState<any>(null);
 
   const [skills, setSkills] = useState<string[]>([]);
   const [educations, setEducations] = useState<any[]>([]);
@@ -94,7 +96,11 @@ export default function OnboardingPage() {
   const [saved, setSaved] = useState(false);
 
   function handleParsed(p: any) {
-    setParsed(p);
+    // start blur/disabled state
+    setIsParsing(true);
+
+    setResumeUploaded(true);
+    setShowManual(true);
     if (p.skills) setSkills(p.skills);
 
     if (p.education) {
@@ -117,7 +123,6 @@ export default function OnboardingPage() {
           company: ex.company,
           years: ex.years,
           description: ex.description,
-          // some parsed resumes may not mark full-time; default true
           is_full_time: ex.is_full_time ?? true,
         }))
       );
@@ -127,6 +132,9 @@ export default function OnboardingPage() {
     if (p.extracurriculars) setExtracurriculars(p.extracurriculars);
     if (p.academic_achievements)
       setAcademicAchievements(p.academic_achievements);
+
+    // FINISH parsing (blur removed)
+    setTimeout(() => setIsParsing(false), 300);
   }
 
   async function handleSave() {
@@ -143,7 +151,6 @@ export default function OnboardingPage() {
       bio,
     };
     try {
-      // Replace this route with your actual server-side route that upserts to Supabase.
       const res = await fetch("/api/onboarding/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -176,55 +183,101 @@ export default function OnboardingPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* LEFT SECTION */}
         <div className="col-span-2 space-y-3">
-          <UploadResume onParsed={handleParsed} />
-
-          <div className="mt-4 bg-card rounded-xl dark:bg-transparent!">
-            <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300!">
-              Short bio
-            </label>
-            <textarea
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              className="input-base w-full h-28 mt-2 resize-none dark:bg-neutral-800!"
-              placeholder="Write a short 100–150 word bio for interviewers"
-            />
-          </div>
-
-          <Extracurriculars
-            value={extracurriculars}
-            onChange={setExtracurriculars}
+          <UploadResume
+            onParsed={handleParsed}
+            beforeUpload={() => setIsParsing(true)}
           />
 
-          <AcademicAchievements
-            value={academicAchievements}
-            onChange={setAcademicAchievements}
-          />
-          <div className="p-4 bg-card rounded-xl">
-            <SkillsInput value={skills} onChange={setSkills} />
-          </div>
+          {/* OR divider */}
+          {!resumeUploaded && !showManual && (
+            <div className="flex items-center my-4 gap-4 transition-all duration-300">
+              <div className="flex-1 h-px bg-neutral-300 dark:bg-neutral-700"></div>
+              <span className="text-sm text-neutral-500">OR</span>
+              <div className="flex-1 h-px bg-neutral-300 dark:bg-neutral-700"></div>
+            </div>
+          )}
 
-          <div className="p-4 bg-card rounded-xl">
-            <EditableEducationList
-              value={educations}
-              onChange={setEducations}
-            />
-          </div>
+          {/* Fill manually button */}
+          {!resumeUploaded && !showManual && (
+            <div className="w-full flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() => setShowManual(true)}
+                className="btn-outline w-fit transition-all duration-300 dark:text-neutral-300!"
+              >
+                Fill Details Manually
+              </button>
+            </div>
+          )}
 
-          <div className="p-4 bg-card rounded-xl">
-            <EditableExperienceList
-              value={experiences}
-              onChange={setExperiences}
-            />
-          </div>
+          {/* MANUAL SECTION WITH ANIMATION & BLUR */}
+          <div
+            className={`
+              transition-all duration-500 
+              overflow-hidden 
+              ${showManual ? "max-h-[9999px] opacity-100" : "max-h-0 opacity-0"}
+              ${isParsing ? "blur-sm pointer-events-none opacity-50" : ""}
+            `}
+          >
+            {showManual && (
+              <div className="space-y-4 mt-4">
+                <div className="bg-card rounded-xl dark:bg-transparent!">
+                  <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300!">
+                    Short bio
+                  </label>
+                  <textarea
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    className="input-base w-full h-28 mt-2 resize-none dark:bg-neutral-800!"
+                    placeholder="Write a short 100–150 word bio for interviewers"
+                  />
+                </div>
 
-          <div className="flex gap-3 items-center">
-            <button className="btn-cta" onClick={handleSave} disabled={saving}>
-              {saving ? "Saving…" : "Save & Continue"}
-            </button>
+                <Extracurriculars
+                  value={extracurriculars}
+                  onChange={setExtracurriculars}
+                />
 
-            {saved && <div className="text-sm text-success-500">Saved ✓</div>}
-            {saveError && (
-              <div className="text-sm text-danger-500">{saveError}</div>
+                <AcademicAchievements
+                  value={academicAchievements}
+                  onChange={setAcademicAchievements}
+                />
+
+                <div className="p-4 bg-card rounded-xl">
+                  <SkillsInput value={skills} onChange={setSkills} />
+                </div>
+
+                <div className="p-4 bg-card rounded-xl">
+                  <EditableEducationList
+                    value={educations}
+                    onChange={setEducations}
+                  />
+                </div>
+
+                <div className="p-4 bg-card rounded-xl">
+                  <EditableExperienceList
+                    value={experiences}
+                    onChange={setExperiences}
+                  />
+                </div>
+
+                <div className="flex gap-3 items-center">
+                  <button
+                    className="btn-cta"
+                    onClick={handleSave}
+                    disabled={saving}
+                  >
+                    {saving ? "Saving…" : "Save & Continue"}
+                  </button>
+
+                  {saved && (
+                    <div className="text-sm text-success-500">Saved ✓</div>
+                  )}
+                  {saveError && (
+                    <div className="text-sm text-danger-500">{saveError}</div>
+                  )}
+                </div>
+              </div>
             )}
           </div>
         </div>

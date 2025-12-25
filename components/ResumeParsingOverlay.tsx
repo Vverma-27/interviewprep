@@ -17,15 +17,17 @@ export default function ResumeParsingOverlay({
           <span className="w-2 h-2 rounded-full bg-primary-500 animate-bounce" />
         </div>
 
-        <div className="text-sm font-medium">Parsing your resume</div>
+        <div className="text-sm font-medium dark:text-neutral-300!">
+          Parsing your resume
+        </div>
 
         {fileName && (
-          <div className="text-xs text-muted max-w-[220px] truncate">
+          <div className="text-xs text-muted dark:text-neutral-500! max-w-[220px] truncate">
             {fileName}
           </div>
         )}
 
-        <div className="text-xs text-muted text-center max-w-xs">
+        <div className="text-xs text-muted dark:text-neutral-500! text-center max-w-xs">
           Extracting education, work experience, skills and achievements…
         </div>
       </div>

@@ -51,7 +51,9 @@ export async function POST(req: Request) {
 
     // Fetch history
     const { data: historyRpcResult } = await supabase.rpc(
-      "get_question_history",
+      interview.mode === "focused"
+        ? "get_question_history_focused"
+        : "get_question_history_practice",
       {
         p_question_id: question_id,
       }
@@ -78,7 +80,7 @@ export async function POST(req: Request) {
 
     const llm = createLLM({
       provider: "krutrim",
-      model: "Qwen3-32B",
+      model: "DeepSeek-R1-Llama-70B",
     });
 
     const raw = await llm.generate(prompt.system, userPrompt);

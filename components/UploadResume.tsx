@@ -2,11 +2,14 @@
 
 import React, { useState } from "react";
 import ResumeParsingOverlay from "./ResumeParsingOverlay";
+import { toast } from "sonner";
 
 export default function UploadResume({
   onParsed,
+  beforeUpload,
 }: {
   onParsed?: (parsed: any) => void;
+  beforeUpload: () => void;
 }) {
   const [fileName, setFileName] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -15,7 +18,9 @@ export default function UploadResume({
   async function handleFile(file: File) {
     setFileName(file.name);
     setLoading(true);
+    beforeUpload();
     setError(null);
+    toast("Hang tight! We're parsing your resume…");
 
     try {
       const formData = new FormData();
@@ -87,7 +92,9 @@ export default function UploadResume({
         </label>
 
         {fileName && (
-          <div className="mt-2 text-xs text-muted">Selected: {fileName}</div>
+          <div className="mt-2 text-xs text-muted dark:text-neutral-500!">
+            Selected: {fileName}
+          </div>
         )}
 
         {error && <div className="text-xs text-danger-500">{error}</div>}
