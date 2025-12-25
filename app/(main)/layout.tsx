@@ -3,6 +3,7 @@ import React from "react";
 import Header from "@/components/Header";
 import { ThemeProvider } from "next-themes";
 import { usePathname } from "next/navigation";
+import { Toaster } from "@/components/ui/sonner";
 
 export default function MainAppLayout({
   children,
@@ -23,6 +24,7 @@ export default function MainAppLayout({
           } flex-1 h-full`}
         >
           {children}
+          <Toaster />
         </main>
       </div>
     </ThemeProvider>

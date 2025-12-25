@@ -9,7 +9,11 @@ import {
   ChevronUp,
   Lightbulb,
   Loader2,
+  Info,
+  Copy,
 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+import { toast } from "sonner";
 
 export default function InterviewFlowNode({ data }: any) {
   const [answer, setAnswer] = useState(data.answer ?? "");
@@ -99,6 +103,7 @@ export default function InterviewFlowNode({ data }: any) {
                 // ignore early silence burst
               } else if (Date.now() - lastSoundTimeRef.current > 3000) {
                 console.log("⏳ Auto-stopping mic due to 3s RMS silence");
+                toast.info("Microphone stopped due to inactivity");
                 stopMic();
                 return;
               }
@@ -208,7 +213,7 @@ export default function InterviewFlowNode({ data }: any) {
     : answer;
 
   return (
-    <div className="relative bg-card border rounded-xl p-4 w-[360px] shadow-md cursor-pointer">
+    <div className="relative bg-card border rounded-xl p-4 w-[360px] shadow-md">
       {/* Feedback bulb */}
       {data.answered && data.feedback && (
         <button
@@ -224,7 +229,7 @@ export default function InterviewFlowNode({ data }: any) {
       )}
 
       {showFeedback && data.feedback && (
-        <div className="absolute top-10 right-3 z-50 w-72 rounded-lg bg-neutral-900 text-white shadow-xl p-4 text-sm">
+        <div className="absolute top-10 right-3 z-50 w-72 rounded-lg bg-neutral-900 text-white shadow-xl p-4 text-sm select-text cursor-text">
           <div className="font-medium mb-1">Feedback</div>
           <div className="text-neutral-300">{data.feedback.short}</div>
 
@@ -249,17 +254,50 @@ export default function InterviewFlowNode({ data }: any) {
       <div className="text-xs text-muted mb-1 dark:text-neutral-400">
         {data.panelist}
       </div>
-      <div className="font-medium mb-3">{data.question}</div>
+      <div className="flex items-start gap-2 mb-1">
+        <p className="font-medium flex-1 select-text">{data.question}</p>
+
+        <button
+          onClick={() => {
+            navigator.clipboard.writeText(data.question);
+            toast.success("Question copied");
+          }}
+          className="p-1 rounded hover:bg-neutral-200 dark:hover:bg-neutral-700  transition"
+        >
+          <Copy size={16} className="text-neutral-500 hover:text-neutral-200" />
+        </button>
+      </div>
 
       {!data.interview_ended && (
-        <textarea
-          className="input-base w-full h-28 resize-none dark:bg-neutral-800!"
-          placeholder="Answer here…"
-          value={displayText}
-          ref={textAreaRef}
-          disabled={disabled}
-          onChange={(e) => setAnswer(e.target.value)}
-        />
+        <div className="relative mt-2">
+          <textarea
+            className="input-base w-full h-28 resize-none dark:bg-neutral-800!"
+            placeholder="Answer here…"
+            value={displayText}
+            ref={textAreaRef}
+            disabled={disabled}
+            onChange={(e) => setAnswer(e.target.value)}
+          />
+          {!data.answered && (
+            <div className="mt-1 flex items-center gap-1 text-xs text-neutral-500 absolute bottom-0 right-1 -translate-x-1/2 -translate-y-full">
+              <Tooltip>
+                <TooltipTrigger>
+                  <Info
+                    size={15}
+                    className="text-neutral-500 hover:text-neutral-700"
+                  />
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs text-[0.65rem] p-2">
+                  <p>
+                    Minor punctuation or spelling imperfections in the
+                    transcription won’t affect your evaluation — only the
+                    clarity and structure of your response matters.
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
+          )}
+        </div>
       )}
 
       {!data.answered && !data.interview_ended && (
