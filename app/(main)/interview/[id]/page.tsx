@@ -110,8 +110,7 @@ export default function InterviewPage() {
     return node._subtreeWidth;
   }
 
-  const EFFECTIVE_Y_GAP =
-    interview?.mode === "focused" ? Math.round(Y_GAP * 0.9) : Y_GAP;
+  const EFFECTIVE_Y_GAP = Y_GAP;
 
   const nodes: Node[] = useMemo(() => {
     if (!questions.length || !interview) return [];
@@ -121,7 +120,7 @@ export default function InterviewPage() {
 
     roots.forEach(measure);
 
-    function layout(node: any, x: number, y: number) {
+    function layout(node: any, x: number, y: number, depth: number) {
       const answer = node.interview_answers?.[0];
 
       result.push({
@@ -130,6 +129,9 @@ export default function InterviewPage() {
         position: {
           x: x + node._subtreeWidth / 2 - NODE_WIDTH / 2,
           y,
+        },
+        style: {
+          zIndex: 50 - depth,
         },
         data: {
           panelist:
@@ -154,14 +156,14 @@ export default function InterviewPage() {
 
       let childX = x;
       node.children.forEach((child: any) => {
-        layout(child, childX, y + EFFECTIVE_Y_GAP);
+        layout(child, childX, y + EFFECTIVE_Y_GAP, depth + 1);
         childX += child._subtreeWidth + X_GAP;
       });
     }
 
     let startX = 0;
     roots.forEach((root) => {
-      layout(root, startX, 0);
+      layout(root, startX, 0, 0);
       startX += root._subtreeWidth + X_GAP * 2;
     });
 

@@ -25,6 +25,7 @@ export function createLLM(cfg: LLMConfig): LLM {
         const res = await client.chat.completions.create({
           model: cfg.model,
           max_completion_tokens: 10000,
+          response_format: { type: "json_object" },
           messages: [
             { role: "system", content: system },
             { role: "user", content: user },

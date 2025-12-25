@@ -1,10 +1,6 @@
 // app/(auth)/layout.tsx
 import React from "react";
 
-export const metadata = {
-  title: "Auth — InterviewPrep",
-};
-
 export default function AuthLayout({
   children,
 }: {
