@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(req: Request) {
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const { code } = await req.json();
 
   if (!code) {
@@ -17,6 +17,7 @@ export async function POST(req: Request) {
     .from("signup_codes")
     .update({ used: true })
     .eq("code", code);
+  console.log("🚀 ~ POST ~ error:", error);
 
   if (error) {
     return NextResponse.json(
