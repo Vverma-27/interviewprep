@@ -1,4 +1,5 @@
 // app/(auth)/layout.tsx
+import Image from "next/image";
 import React from "react";
 
 export default function AuthLayout({
@@ -93,8 +94,13 @@ blob-anim-2
           {/* Header — pinned at top */}
           <div className="mb-6 text-center md:text-left flex-[0.2]">
             <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-white shadow-sm">
-              <div className="w-10 h-10 rounded-md bg-gradient-to-br from-primary-500 to-secondary-400 flex items-center justify-center text-white font-bold">
-                IP
+              <div className="h-15 w-15">
+                <Image
+                  src="/interviewpreplogo.png"
+                  alt="Logo"
+                  width={150}
+                  height={150}
+                />
               </div>
               <div className="text-left">
                 <div className="text-sm font-semibold">InterviewPrep</div>

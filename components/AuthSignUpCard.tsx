@@ -47,6 +47,10 @@ export default function AuthSignUpCard() {
       setError("Password must be at least 8 characters.");
       return;
     }
+    if (!signupCode.trim()) {
+      setError("Signup Code is required.");
+      return;
+    }
 
     setBusy(true);
     if (!codeIsValid) {
@@ -58,7 +62,7 @@ export default function AuthSignUpCard() {
       const verifyRes = await fetch("/api/code/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: signupCode }),
+        body: JSON.stringify({ code: signupCode.trim() }),
       });
 
       const verifyJson = await verifyRes.json();

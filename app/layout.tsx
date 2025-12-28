@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     siteName: "InterviewPrepMate",
     images: [
       {
-        url: "/og-image.png",
+        url: "/interviewpreplogo.png",
         width: 1200,
         height: 630,
       },
@@ -48,10 +48,10 @@ export const metadata: Metadata = {
     title: "InterviewPrepMate — Reinventing Interview Prep",
     description:
       "AI-driven MBA interview practice — experience real IIM-style interviews.",
-    images: ["/og-image.png"],
+    images: ["/interviewpreplogo.png"],
   },
   icons: {
-    icon: "/favicon.ico",
+    icon: "/interviewpreplogo.png",
   },
 };
 

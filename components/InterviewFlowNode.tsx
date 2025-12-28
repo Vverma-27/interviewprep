@@ -244,9 +244,20 @@ export default function InterviewFlowNode({ data }: any) {
               <ChevronDown size={14} />
             )}
           </button>
-
           {showLongFeedback && (
-            <div className="mt-2 text-neutral-400">{data.feedback.long}</div>
+            <div className="mt-2 text-neutral-400 relative">
+              {data.feedback.long}
+
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(data.feedback.long);
+                  toast.success("Detailed feedback copied");
+                }}
+                className="absolute top-0 right-0 p-1 rounded hover:bg-neutral-800/40 transition"
+              >
+                <Copy size={14} className="text-neutral-300" />
+              </button>
+            </div>
           )}
         </div>
       )}

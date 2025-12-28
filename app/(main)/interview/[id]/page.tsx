@@ -22,6 +22,7 @@ const Y_GAP = 380;
 export default function InterviewPage() {
   const { theme, setTheme } = useTheme();
   const params = useParams<{ id: string }>();
+  const [firstLoad, setFirstLoad] = useState(true);
   const router = useRouter();
   const interviewId = params.id;
 
@@ -60,10 +61,16 @@ export default function InterviewPage() {
   }, [interviewId]);
 
   useEffect(() => {
-    if (interview && interview.mode === "focused" && theme !== "dark") {
+    if (
+      interview &&
+      interview.mode === "focused" &&
+      theme !== "dark" &&
+      firstLoad
+    ) {
       setTheme("dark");
+      setFirstLoad(false);
     }
-  }, [interview]);
+  }, [interview, firstLoad]);
 
   /* ---------------- layout helpers ---------------- */
 
