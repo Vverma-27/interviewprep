@@ -2,62 +2,54 @@ import { createClient } from "./supabase/server";
 
 export enum FeatureFlagKey {
   ResumeParsingPrompt = "resume_parsing_prompt",
+  InterviewPlannerFocused = "interview_planner_prompt_focused",
+  InterviewExecutorFocused = "interview_executor_prompt_focused",
+  InterviewPlannerPractice = "interview_planner_prompt_practice",
+  InterviewExecutorPractice = "interview_executor_prompt_practice"
 }
 
-export async function getResumeParsingPrompt() {
+// Utility for loading any JSON prompt flag
+async function loadPrompt(key: string) {
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("feature_flags")
     .select("value")
-    .eq("key", FeatureFlagKey.ResumeParsingPrompt)
+    .eq("key", key)
     .single();
 
-  if (error || !data) throw new Error("Resume parsing prompt not found.");
+  if (error || !data) {
+    throw new Error(`Missing feature flag: ${key}`);
+  }
 
   return data.value as { system: string; user: string };
 }
 
-export async function getInterviewFirstQuestionPrompt() {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("feature_flags")
-    .select("value")
-    .eq("key", "interview_first_question_prompt")
-    .single();
-
-  if (error || !data) {
-    throw new Error("Missing interview_first_question_prompt flag");
-  }
-
-  return data.value as {
-    system: string;
-    user: string;
-  };
+// RAW existing function
+export async function getResumeParsingPrompt() {
+  return loadPrompt(FeatureFlagKey.ResumeParsingPrompt);
 }
-export async function getInterviewAnswerPrompt(
-  mode: "focused" | "practice" = "practice"
+
+// ------------ NEW FUNCTIONS ------------
+
+export async function getInterviewPlannerPrompt(
+  mode: "focused" | "practice"
 ) {
-  const flagName =
+  const flag =
     mode === "focused"
-      ? "interview_answer_prompt_focused"
-      : "interview_answer_prompt";
+      ? FeatureFlagKey.InterviewPlannerFocused
+      : FeatureFlagKey.InterviewPlannerPractice;
 
-  const supabase = await createClient();
+  return loadPrompt(flag);
+}
 
-  const { data, error } = await supabase
-    .from("feature_flags")
-    .select("value")
-    .eq("key", flagName)
-    .single();
+export async function getInterviewExecutorPrompt(
+  mode: "focused" | "practice"
+) {
+  const flag =
+    mode === "focused"
+      ? FeatureFlagKey.InterviewExecutorFocused
+      : FeatureFlagKey.InterviewExecutorPractice;
 
-  if (error || !data) {
-    throw new Error(`Missing ${flagName} flag`);
-  }
-
-  return data.value as {
-    system: string;
-    user: string;
-  };
+  return loadPrompt(flag);
 }
