@@ -73,7 +73,7 @@ export function createLLM(cfg: LLMConfig): LLM {
     return {
       async generate(system, user) {
         const body = {
-          model: cfg.model,
+          model: "iitm-test-1:4a93cf3f-de1f-4a46-a0e1-ddb02ac0ef01",
           messages: [
             { role: "system", content: system },
             { role: "user", content: user },
