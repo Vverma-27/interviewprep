@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createLLM } from "@/lib/llm";
 import { getInterviewFirstQuestionPrompt } from "@/lib/featureFlags";
+import { ragSearchOpening } from "@/lib/rag"; // 👈 NEW
 
 export const runtime = "nodejs";
 
@@ -19,7 +20,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid mode" }, { status: 400 });
     }
 
-    // Fetch profile
+    // ---------------------------------
+    // FETCH PROFILE
+    // ---------------------------------
     const { data: profile } = await supabase
       .from("profiles")
       .select(
@@ -37,12 +40,26 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Profile not found" }, { status: 400 });
     }
 
-    // Load prompts
+    // ---------------------------------
+    // 🔹 NEW: RAG FOR OPENING QUESTIONS
+    // ---------------------------------
+    const openingQuestions = await ragSearchOpening({
+      profile,
+      topK: 25, // small, tight
+    });
+
+    // ---------------------------------
+    // LOAD PROMPT
+    // ---------------------------------
     const prompt = await getInterviewFirstQuestionPrompt();
 
     const userPrompt = prompt.user
       .replace("{{profile}}", JSON.stringify(profile, null, 2))
-      .replace("{{mode}}", mode);
+      .replace("{{mode}}", mode)
+      .replace(
+        "{{retrieved_openings}}",
+        JSON.stringify(openingQuestions, null, 2)
+      );
 
     const llm = createLLM({
       provider: "krutrim",
@@ -52,7 +69,9 @@ export async function POST(req: Request) {
     const raw = await llm.generate(prompt.system, userPrompt);
     const parsed = JSON.parse(raw);
 
-    // Create interview + root question
+    // ---------------------------------
+    // CREATE INTERVIEW + ROOT QUESTION
+    // ---------------------------------
     const { data, error } = await supabase.rpc(
       "create_interview_with_root_question",
       {

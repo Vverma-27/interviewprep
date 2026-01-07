@@ -93,9 +93,13 @@ export async function POST(req: Request) {
 
     const llm = createLLM({
       provider: "krutrim",
-      model: "DeepSeek-R1-Llama-70B",
+      model: "DeepSeek-R1",
     });
 
+    const finetunedLLM = createLLM({
+      provider: "krutrim",
+      model: "DeepSeek-R1-Llama-70B",
+    });
     // -------------------------------
     // 6. CALL PLANNER
     // -------------------------------
@@ -113,6 +117,7 @@ export async function POST(req: Request) {
     }
 
     // Save feedback regardless of next steps
+    console.log("🚀 ~ POST ~ planner:", planner);
     const feedbackShort = planner.feedback?.short || "";
     const feedbackLong = planner.feedback?.long || "";
     const interviewEnded = planner.interview_ended === true;
@@ -138,15 +143,20 @@ export async function POST(req: Request) {
     // -------------------------------
     // 8. RAG RETRIEVAL
     // -------------------------------
-    const intents = planner.conversational_analysis?.natural_follow_ups || [];
+    const intents = [planner.conversational_analysis?.next_intent];
     const saturated = planner.conversational_analysis?.topics_saturated || [];
+    const topics_missing =
+      planner.conversational_analysis?.topics_missing || [];
+    const tone = planner.conversational_analysis?.tone_recommendation || "";
 
     const retrievedQuestions = await ragSearch(
       intents,
       history,
       saturated,
-      mode
+      topics_missing,
+      tone
     );
+    console.log("🚀 ~ POST ~ retrievedQuestions:", retrievedQuestions);
 
     // -------------------------------
     // 9. LOAD EXECUTOR PROMPT
@@ -154,6 +164,7 @@ export async function POST(req: Request) {
     const executorPrompt = await getInterviewExecutorPrompt(mode);
 
     const executorUserPrompt = executorPrompt.user
+      .replace("{{panel}}", JSON.stringify(interview.panel))
       .replace("{{planner}}", JSON.stringify(planner))
       .replace("{{retrieved}}", JSON.stringify(retrievedQuestions))
       .replace("{{history}}", JSON.stringify(history || []));
@@ -161,7 +172,7 @@ export async function POST(req: Request) {
     // -------------------------------
     // 10. CALL EXECUTOR
     // -------------------------------
-    const rawExecutor = await llm.generate(
+    const rawExecutor = await finetunedLLM.generate(
       executorPrompt.system,
       executorUserPrompt
     );
@@ -169,6 +180,7 @@ export async function POST(req: Request) {
     let executor;
     try {
       executor = JSON.parse(rawExecutor);
+      console.log("🚀 ~ POST ~ executor:", executor);
     } catch (err) {
       console.error("Executor JSON Parse Error:", rawExecutor);
       throw new Error("Executor returned invalid JSON.");
