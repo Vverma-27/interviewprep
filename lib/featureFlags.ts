@@ -5,7 +5,8 @@ export enum FeatureFlagKey {
   InterviewPlannerFocused = "interview_planner_prompt_focused",
   InterviewExecutorFocused = "interview_executor_prompt_focused",
   InterviewPlannerPractice = "interview_planner_prompt_practice",
-  InterviewExecutorPractice = "interview_executor_prompt_practice"
+  InterviewExecutorPractice = "interview_executor_prompt_practice",
+  InterviewFirstQuestionPrompt = "interview_first_question_prompt",
 }
 
 // Utility for loading any JSON prompt flag
@@ -25,6 +26,10 @@ async function loadPrompt(key: string) {
   return data.value as { system: string; user: string };
 }
 
+export async function getInterviewFirstQuestionPrompt() {
+  return loadPrompt(FeatureFlagKey.InterviewFirstQuestionPrompt);
+}
+
 // RAW existing function
 export async function getResumeParsingPrompt() {
   return loadPrompt(FeatureFlagKey.ResumeParsingPrompt);
@@ -32,9 +37,7 @@ export async function getResumeParsingPrompt() {
 
 // ------------ NEW FUNCTIONS ------------
 
-export async function getInterviewPlannerPrompt(
-  mode: "focused" | "practice"
-) {
+export async function getInterviewPlannerPrompt(mode: "focused" | "practice") {
   const flag =
     mode === "focused"
       ? FeatureFlagKey.InterviewPlannerFocused
@@ -43,9 +46,7 @@ export async function getInterviewPlannerPrompt(
   return loadPrompt(flag);
 }
 
-export async function getInterviewExecutorPrompt(
-  mode: "focused" | "practice"
-) {
+export async function getInterviewExecutorPrompt(mode: "focused" | "practice") {
   const flag =
     mode === "focused"
       ? FeatureFlagKey.InterviewExecutorFocused
