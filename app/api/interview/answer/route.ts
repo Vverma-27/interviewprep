@@ -158,7 +158,6 @@ export async function POST(req: Request) {
       topics_missing,
       tone
     );
-    console.log("🚀 ~ POST ~ retrievedQuestions:", retrievedQuestions);
 
     // -------------------------------
     // 9. LOAD EXECUTOR PROMPT

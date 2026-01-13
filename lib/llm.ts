@@ -99,12 +99,6 @@ export function createLLM(cfg: LLMConfig): LLM {
         }
 
         const json = await res.json();
-        console.log("🚀 ~ createLLM ~ json:", json);
-
-        // Log token usage if present
-        if (json?.usage) {
-          console.log("Krutrim token usage:", json.usage);
-        }
 
         let content = json?.choices?.[0]?.message?.content;
         // Remove code fences
