@@ -234,8 +234,11 @@ export default function InterviewPage() {
           "
         >
           <span className="text-sm font-medium">
-            Panel is thinking… <br /> (Takes upto 40 seconds, we are sorry for
-            the delay)
+            Panel is thinking… <br />{" "}
+            <span className="text-xs">
+              {" "}
+              (Takes upto 40 seconds, we are sorry for the delay)
+            </span>
           </span>
           <div className="w-2 h-2 bg-white rounded-full animate-bounce"></div>
           <div className="w-2 h-2 bg-white rounded-full animate-bounce"></div>

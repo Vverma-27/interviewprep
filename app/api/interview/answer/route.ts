@@ -82,11 +82,15 @@ export async function POST(req: Request) {
     // 5. LOAD PLANNER PROMPT
     // -------------------------------
     const plannerPrompt = await getInterviewPlannerPrompt(mode);
-
     const plannerUserPrompt = plannerPrompt.user
       .replace("{{panel}}", JSON.stringify(interview.panel))
       .replace("{{profile}}", JSON.stringify(profile))
-      .replace("{{history}}", JSON.stringify(history || []))
+      .replace(
+        "{{history}}",
+        JSON.stringify(
+          history.map((e: { id: string; question: string }) => e.question) || []
+        )
+      )
       .replace("{{question}}", question.question_text)
       .replace("{{answer}}", answer_text)
       .replace("{{question_count}}", total_question_count.toString());
@@ -98,7 +102,7 @@ export async function POST(req: Request) {
 
     const finetunedLLM = createLLM({
       provider: "krutrim",
-      model: "DeepSeek-R1-Llama-70B",
+      model: "DeepSeek-R1-Llama-8B",
     });
     // -------------------------------
     // 6. CALL PLANNER
@@ -164,11 +168,28 @@ export async function POST(req: Request) {
     // -------------------------------
     const executorPrompt = await getInterviewExecutorPrompt(mode);
 
-    const executorUserPrompt = executorPrompt.user
+    let executorUserPrompt = executorPrompt.user
       .replace("{{panel}}", JSON.stringify(interview.panel))
-      .replace("{{planner}}", JSON.stringify(planner))
-      .replace("{{profile}}", JSON.stringify(profile))
-      .replace("{{retrieved}}", JSON.stringify(retrievedQuestions));
+      .replace(
+        "{{planner.suggested_hooks}}",
+        planner.conversational_analysis.suggested_hooks
+      )
+      .replace("{{profile}}", JSON.stringify(profile));
+    // .replace(
+    //   "{{retrieved}}",
+    //   JSON.stringify(retrievedQuestions.map((e) => e.question))
+    // );
+
+    if (mode === "focused")
+      executorUserPrompt = executorUserPrompt.replace(
+        "{{planner.next_intent}}",
+        intents[0]
+      );
+    else
+      executorUserPrompt = executorUserPrompt.replace(
+        "{{planner.next_intents}}",
+        intents
+      );
 
     // -------------------------------
     // 10. CALL EXECUTOR
