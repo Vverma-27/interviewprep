@@ -168,8 +168,8 @@ export async function POST(req: Request) {
     const executorUserPrompt = executorPrompt.user
       .replace("{{panel}}", JSON.stringify(interview.panel))
       .replace("{{planner}}", JSON.stringify(planner))
-      .replace("{{retrieved}}", JSON.stringify(retrievedQuestions))
-      .replace("{{history}}", JSON.stringify(history || []));
+      .replace("{{profile}}", JSON.stringify(profile))
+      .replace("{{retrieved}}", JSON.stringify(retrievedQuestions));
 
     // -------------------------------
     // 10. CALL EXECUTOR
