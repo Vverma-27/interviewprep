@@ -150,18 +150,6 @@ export async function POST(req: Request) {
     const intents = planner.conversational_analysis?.next_intent
       ? [planner.conversational_analysis?.next_intent]
       : planner.conversational_analysis?.natural_follow_ups;
-    const saturated = planner.conversational_analysis?.topics_saturated || [];
-    const topics_missing =
-      planner.conversational_analysis?.topics_missing || [];
-    const tone = planner.conversational_analysis?.tone_recommendation || "";
-
-    const retrievedQuestions = await ragSearch(
-      intents,
-      history,
-      saturated,
-      topics_missing,
-      tone
-    );
 
     // -------------------------------
     // 9. LOAD EXECUTOR PROMPT
