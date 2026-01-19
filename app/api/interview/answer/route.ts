@@ -46,7 +46,7 @@ export async function POST(req: Request) {
         profiles_misc (*),
         education (*),
         experience (*)
-      `
+      `,
       )
       .eq("id", auth.user.id)
       .single();
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
       mode === "focused"
         ? "get_question_history_focused"
         : "get_question_history_practice",
-      { p_question_id: question_id }
+      { p_question_id: question_id },
     );
 
     if (!historyRpcResult) throw new Error("Failed to fetch history");
@@ -88,8 +88,9 @@ export async function POST(req: Request) {
       .replace(
         "{{history}}",
         JSON.stringify(
-          history.map((e: { id: string; question: string }) => e.question) || []
-        )
+          history.map((e: { id: string; question: string }) => e.question) ||
+            [],
+        ),
       )
       .replace("{{question}}", question.question_text)
       .replace("{{answer}}", answer_text)
@@ -109,7 +110,7 @@ export async function POST(req: Request) {
     // -------------------------------
     const rawPlanner = await llm.generate(
       plannerPrompt.system,
-      plannerUserPrompt
+      plannerUserPrompt,
     );
 
     let planner;
@@ -160,7 +161,7 @@ export async function POST(req: Request) {
       .replace("{{panel}}", JSON.stringify(interview.panel))
       .replace(
         "{{planner.suggested_hooks}}",
-        planner.conversational_analysis.suggested_hooks
+        planner.conversational_analysis.suggested_hooks,
       )
       .replace("{{profile}}", JSON.stringify(profile));
     // .replace(
@@ -171,12 +172,12 @@ export async function POST(req: Request) {
     if (mode === "focused")
       executorUserPrompt = executorUserPrompt.replace(
         "{{planner.next_intent}}",
-        intents[0]
+        intents[0],
       );
     else
       executorUserPrompt = executorUserPrompt.replace(
         "{{planner.next_intents}}",
-        intents
+        intents,
       );
 
     // -------------------------------
@@ -184,7 +185,7 @@ export async function POST(req: Request) {
     // -------------------------------
     const rawExecutor = await finetunedLLM.generate(
       executorPrompt.system,
-      executorUserPrompt
+      executorUserPrompt,
     );
 
     let executor;
@@ -222,7 +223,7 @@ export async function POST(req: Request) {
     console.error("API ERROR:", err);
     return NextResponse.json(
       { error: err.message || "Failed to process answer" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
