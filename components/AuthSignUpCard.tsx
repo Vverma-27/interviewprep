@@ -11,8 +11,6 @@ export default function AuthSignUpCard() {
   const router = useRouter();
 
   const [fullName, setFullName] = useState("");
-  const [signupCode, setSignupCode] = useState("");
-  const codeIsValid = signupCode.trim().length > 0;
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -47,36 +45,8 @@ export default function AuthSignUpCard() {
       setError("Password must be at least 8 characters.");
       return;
     }
-    if (!signupCode.trim()) {
-      setError("Signup Code is required.");
-      return;
-    }
 
     setBusy(true);
-    if (!codeIsValid) {
-      setError("Please enter your signup code.");
-      return;
-    }
-
-    try {
-      const verifyRes = await fetch("/api/code/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: signupCode.trim() }),
-      });
-
-      const verifyJson = await verifyRes.json();
-
-      if (!verifyRes.ok || !verifyJson.verified) {
-        setError("Invalid or expired signup code.");
-        setBusy(false);
-        return;
-      }
-    } catch (err) {
-      setError("Could not verify signup code.");
-      setBusy(false);
-      return;
-    }
 
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -94,18 +64,13 @@ export default function AuthSignUpCard() {
 
       if (error) {
         setError(error.message);
+      }
+      if (data.user?.role !== "authenticated") {
+        setError("User already exists, please login.");
       } else {
-        if (data.user?.role !== "authenticated") {
-          setError("User already exists, please login.");
-        } else
-          setMessage(
-            "Account created. Check your email for a verification link — open it to complete setup."
-          );
-        await fetch("/api/code/delete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: signupCode }),
-        });
+        setMessage(
+          "Account created. Check your email for a verification link — open it to complete setup."
+        );
       }
     } catch (err: any) {
       setError(err?.message ?? "Unexpected error");
@@ -151,18 +116,6 @@ export default function AuthSignUpCard() {
             value={phone}
             required
             onChange={(e) => setPhone(e.target.value)}
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-neutral-600">
-            Signup code
-          </label>
-          <input
-            className="mt-2 input-base"
-            placeholder="Enter your invite code"
-            value={signupCode}
-            required
-            onChange={(e) => setSignupCode(e.target.value)}
           />
         </div>
 
