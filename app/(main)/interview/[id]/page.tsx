@@ -8,8 +8,6 @@ import "reactflow/dist/style.css";
 import InterviewFlowNode from "@/components/InterviewFlowNode";
 import PanelistStrip from "@/components/PanelistStrip";
 import { useTheme } from "next-themes";
-import { RotateCw } from "lucide-react";
-import RotateScreenModal from "@/components/RotateScreenModal";
 
 const nodeTypes = {
   question: InterviewFlowNode,
@@ -32,7 +30,7 @@ export default function InterviewPage() {
 
   // per-node submitting flags
   const [submittingMap, setSubmittingMap] = useState<{ [id: string]: boolean }>(
-    {}
+    {},
   );
   // 👉 GLOBAL THINKING INDICATOR
   const globalThinking = Object.values(submittingMap).some((v) => v === true);
@@ -219,9 +217,6 @@ export default function InterviewPage() {
 
   return (
     <div className="h-full w-full flex flex-col relative">
-      {/* 📱 ROTATE SCREEN MODAL */}
-      <RotateScreenModal />
-
       {/* 🌐 GLOBAL THINKING INDICATOR */}
       {globalThinking && (
         <div
@@ -271,6 +266,8 @@ export default function InterviewPage() {
         edges={edges}
         nodeTypes={nodeTypes}
         fitView
+        nodesDraggable={false}
+        panOnDrag
         className="flex-1"
         minZoom={0.01}
         maxZoom={0.8}
