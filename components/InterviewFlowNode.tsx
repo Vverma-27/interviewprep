@@ -237,7 +237,9 @@ export default function InterviewFlowNode({ data }: any) {
             className="flex items-center gap-1 text-xs text-yellow-400 mt-2"
             onClick={() => setShowLongFeedback(!showLongFeedback)}
           >
-            {showLongFeedback ? "Hide details" : "Show details"}
+            {showLongFeedback
+              ? "Hide panelist thinking"
+              : "Show panelist thinking"}
             {showLongFeedback ? (
               <ChevronUp size={14} />
             ) : (
