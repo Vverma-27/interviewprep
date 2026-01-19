@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     "IIM Bangalore",
     "IIM Calcutta",
   ],
-  metadataBase: new URL("https://interviewprepmate.in"),
+  metadataBase: new URL("https://app.interviewprepmate.in"),
   openGraph: {
     title: "InterviewPrepMate — AI MBA Interview Simulator",
     description:
