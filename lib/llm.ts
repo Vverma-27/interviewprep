@@ -1,8 +1,12 @@
 import OpenAI from "openai";
 import Anthropic from "@anthropic-ai/sdk";
+import {
+  BedrockRuntimeClient,
+  InvokeModelCommand,
+} from "@aws-sdk/client-bedrock-runtime";
 import type { TextBlock } from "@anthropic-ai/sdk/resources/messages";
 
-export type LLMProvider = "openai" | "anthropic" | "krutrim";
+export type LLMProvider = "openai" | "anthropic" | "krutrim" | "bedrock";
 
 export interface LLMConfig {
   provider: LLMProvider;
@@ -67,6 +71,77 @@ export function createLLM(cfg: LLMConfig): LLM {
   }
 
   // -------------------------------
+  // AWS BEDROCK (for Claude with caching)
+  // -------------------------------
+  if (cfg.provider === "bedrock") {
+    const client = new BedrockRuntimeClient({
+      region: process.env.AWS_REGION || "ap-south-1", // Mumbai region
+      credentials: {
+        accessKeyId: process.env.AWS_BEDROCK_ACCESS_KEY_ID!,
+        secretAccessKey: process.env.AWS_BEDROCK_SECRET_ACCESS_KEY!,
+      },
+    });
+
+    return {
+      async generate(system, user) {
+        // Format for Claude on Bedrock (Anthropic Messages API format)
+        const payload = {
+          anthropic_version: "bedrock-2023-05-31",
+          max_tokens: 4096,
+          system: [
+            {
+              type: "text",
+              text: system,
+              // cache_control: { type: "ephemeral" }, // Cache the system prompt
+            },
+          ],
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: user,
+                },
+              ],
+            },
+          ],
+        };
+
+        const command = new InvokeModelCommand({
+          modelId: cfg.model, // e.g., "anthropic.claude-3-5-sonnet-20241022-v2:0"
+          contentType: "application/json",
+          accept: "application/json",
+          body: JSON.stringify(payload),
+        });
+
+        const response = await client.send(command);
+        const responseBody = JSON.parse(
+          new TextDecoder().decode(response.body),
+        );
+
+        // Log cache usage for monitoring
+        if (responseBody.usage) {
+          console.log("Bedrock usage:", {
+            input_tokens: responseBody.usage.input_tokens,
+            cache_creation_input_tokens:
+              responseBody.usage.cache_creation_input_tokens,
+            cache_read_input_tokens: responseBody.usage.cache_read_input_tokens,
+            output_tokens: responseBody.usage.output_tokens,
+          });
+        }
+
+        const text = responseBody.content
+          ?.filter((block: any) => block.type === "text")
+          .map((block: any) => block.text)
+          .join("\n");
+
+        return text || "{}";
+      },
+    };
+  }
+
+  // -------------------------------
   // KRUTRIM CLOUD (DeepSeek, Qwen, GPT-OSS)
   // -------------------------------
   if (cfg.provider === "krutrim") {
@@ -89,7 +164,7 @@ export function createLLM(cfg: LLMConfig): LLM {
               Authorization: `Bearer ${process.env.KRUTRIM_API_KEY!}`,
             },
             body: JSON.stringify(body),
-          }
+          },
         );
 
         if (!res.ok) {

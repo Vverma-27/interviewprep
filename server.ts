@@ -1,14 +1,35 @@
+import { createServer } from "http";
 import { WebSocketServer } from "ws";
 import { createClient, LiveTranscriptionEvents } from "@deepgram/sdk";
-import dotenv from "dotenv";
+import { config } from "dotenv";
 
-dotenv.config({ path: "./.env.local" });
+config({ path: "./.env.local" });
 
 const deepgram = createClient(process.env.DEEPGRAM_API_KEY!);
 
-const wss = new WebSocketServer({ port: 8080, path: "/stt-stream" });
+/* CREATE HTTP SERVER FIRST */
+const server = createServer((req, res) => {
+  res.writeHead(200);
+  res.end("STT server running");
+});
 
-console.log("🎧 Deepgram proxy WS running on ws://localhost:8080/stt-stream");
+/* ATTACH WS — no port here */
+const wss = new WebSocketServer({ noServer: true, path: "/stt-stream" });
+
+/* HANDLE UPGRADE MANUALLY */
+server.on("upgrade", (req, socket, head) => {
+  if (req.url === "/stt-stream") {
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      wss.emit("connection", ws, req);
+    });
+  } else {
+    socket.destroy();
+  }
+});
+
+server.listen(8080, () => {
+  console.log("🎧 Deepgram proxy running on :8080");
+});
 
 wss.on("connection", (client) => {
   console.log("🎤 Client connected");
@@ -69,7 +90,7 @@ wss.on("connection", (client) => {
         // Extract the underlying ArrayBuffer from the Buffer
         const arrayBuffer = data.buffer.slice(
           data.byteOffset,
-          data.byteOffset + data.byteLength
+          data.byteOffset + data.byteLength,
         );
         dgConnection.send(arrayBuffer);
       } else if (data instanceof ArrayBuffer) {
@@ -80,7 +101,7 @@ wss.on("connection", (client) => {
           if (Buffer.isBuffer(chunk)) {
             const arrayBuffer = chunk.buffer.slice(
               chunk.byteOffset,
-              chunk.byteOffset + chunk.byteLength
+              chunk.byteOffset + chunk.byteLength,
             );
             dgConnection.send(arrayBuffer);
           }

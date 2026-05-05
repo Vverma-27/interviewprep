@@ -11,14 +11,23 @@ export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   try {
+    const start = process.hrtime.bigint();
+
+    function logStep(label: string) {
+      const now = process.hrtime.bigint();
+      const ms = Number(now - start) / 1e6;
+      console.log(`[${label}] +${ms.toFixed(2)}ms`);
+    }
     const supabase = await createClient();
     const { data: auth } = await supabase.auth.getUser();
+    logStep("get user");
 
     if (!auth?.user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { interview_id, question_id, answer_text } = await req.json();
+    logStep("get int id");
     if (!answer_text?.trim()) {
       return NextResponse.json({ error: "Empty answer" }, { status: 400 });
     }
@@ -34,6 +43,7 @@ export async function POST(req: Request) {
 
     if (!interview) throw new Error("Interview not found");
     const mode = interview.mode as "focused" | "practice";
+    logStep("get interview");
 
     // -------------------------------
     // 2. LOAD USER PROFILE
@@ -52,6 +62,7 @@ export async function POST(req: Request) {
       .single();
 
     if (!profile) throw new Error("Profile not found");
+    logStep("get profile");
 
     // -------------------------------
     // 3. LOAD CURRENT QUESTION
@@ -63,6 +74,7 @@ export async function POST(req: Request) {
       .single();
 
     if (!question) throw new Error("Question not found");
+    logStep("get question");
 
     // -------------------------------
     // 4. LOAD HISTORY (via RPC)
@@ -77,6 +89,7 @@ export async function POST(req: Request) {
     if (!historyRpcResult) throw new Error("Failed to fetch history");
 
     const { history, total_question_count } = historyRpcResult;
+    logStep("get history");
 
     // -------------------------------
     // 5. LOAD PLANNER PROMPT
@@ -95,10 +108,11 @@ export async function POST(req: Request) {
       .replace("{{question}}", question.question_text)
       .replace("{{answer}}", answer_text)
       .replace("{{question_count}}", total_question_count.toString());
+    logStep("get prompts");
 
     const llm = createLLM({
-      provider: "krutrim",
-      model: "DeepSeek-R1",
+      provider: "bedrock",
+      model: "apac.anthropic.claude-3-5-sonnet-20240620-v1:0",
     });
 
     const finetunedLLM = createLLM({
@@ -112,7 +126,7 @@ export async function POST(req: Request) {
       plannerPrompt.system,
       plannerUserPrompt,
     );
-
+    logStep("generate planner output");
     let planner;
     try {
       planner = JSON.parse(rawPlanner);
@@ -144,6 +158,7 @@ export async function POST(req: Request) {
 
       return NextResponse.json(planner);
     }
+    logStep("save to db");
 
     // -------------------------------
     // 8. RAG RETRIEVAL
@@ -168,6 +183,7 @@ export async function POST(req: Request) {
     //   "{{retrieved}}",
     //   JSON.stringify(retrievedQuestions.map((e) => e.question))
     // );
+    logStep("load executor prompt");
 
     if (mode === "focused")
       executorUserPrompt = executorUserPrompt.replace(
@@ -187,7 +203,7 @@ export async function POST(req: Request) {
       executorPrompt.system,
       executorUserPrompt,
     );
-
+    logStep("executor output");
     let executor;
     try {
       executor = JSON.parse(rawExecutor);
@@ -208,7 +224,7 @@ export async function POST(req: Request) {
       p_followups: executor.followups,
       p_interview_ended: false,
     });
-
+    logStep("save data");
     if (error) throw error;
 
     // -------------------------------
